@@ -1,0 +1,28 @@
+<strings>
+    <string id="Zm_ALOT">עלות השחר</string>
+    <string id="Zm_MISHEYAKIR">זמן טלית ותפילין</string>
+    <string id="Zm_NETZ">הנץ החמה</string>
+    <string id="Zm_SOF_SHMA_MGA">סוף זמן קריאת שמע מג״א</string>
+    <string id="Zm_SOF_SHMA_GRA">סוף זמן קריאת שמע גר״א</string>
+    <string id="Zm_SOF_TFILA">סוף זמן תפילה</string>
+    <string id="Zm_CHATZOT">חצות היום</string>
+    <string id="Zm_MINCHA_GEDOLA">מנחה גדולה</string>
+    <string id="Zm_MINCHA_KETANA">מנחה קטנה</string>
+    <string id="Zm_PLAG_HALACHA_BERURA">פלג המנחה הלכה ברורה</string>
+    <string id="Zm_PLAG_YALKUT_YOSEF">פלג המנחה ילקוט יוסף</string>
+    <string id="Zm_PLAG_GRA">פלג המנחה</string>
+    <string id="Zm_CANDLE_LIGHTING">הדלקת נרות</string>
+    <string id="Zm_CANDLE_LIGHTING_NOT_BEFORE">הדלקת נרות אחרי</string>
+    <string id="Zm_SHKIA">שקיעה</string>
+    <string id="Zm_TZEIT">צאת הכוכבים</string>
+    <string id="Zm_TZEIT_LECHUMRA">צאת הכוכבים לחומרא</string>
+    <string id="Zm_SHABBAT_ENDS">צאת השבת</string>
+    <string id="Zm_YOM_TOV_ENDS">צאת החג</string>
+    <string id="Zm_SHABBAT_YOM_TOV_ENDS">צאת השבת והחג</string>
+    <string id="Zm_CHATZOT_HALAYLA">חצות הלילה</string>
+    <string id="ZmShort_SOF_SHMA_MGA">סוף זמן ק״ש מג״א</string>
+    <string id="ZmShort_SOF_SHMA_GRA">סוף זמן ק״ש גר״א</string>
+    <string id="ZmShort_PLAG_HALACHA_BERURA">פלג הלכה ברורה</string>
+    <string id="ZmShort_PLAG_YALKUT_YOSEF">פלג ילקוט יוסף</string>
+    <string id="ZmShort_TZEIT_LECHUMRA">צה״כ לחומרא</string>
+</strings>
