@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -157,5 +158,160 @@ module Zmanim {
         }
         return {"lat" => (place[1] as Double).format("%.4f"), "lon" => (place[2] as Double).format("%.4f"),
             "date" => iso, "community" => "sephardi"} as Dictionary<String, String>;
+    }
+
+    const STORE_KEY = "zm";
+    const LOC_KEY = "loc";
+    const DAYS_AHEAD = 6;
+    const PER_RUN = 3;
+
+    // Calendar arithmetic at UTC noon, so a DST change never skips or repeats a day.
+    function isoShift(iso as String, k as Number) as String {
+        var noon = Gregorian.moment({:year => iso.substring(0, 4).toNumber(), :month => iso.substring(5, 7).toNumber(),
+            :day => iso.substring(8, 10).toNumber(), :hour => 12});
+        return Parasha.isoFromInfo(Gregorian.utcInfo(noon.add(new Time.Duration(k * 86400)), Time.FORMAT_SHORT));
+    }
+
+    function todayIso() as String {
+        return Parasha.isoFromInfo(Gregorian.info(Time.now(), Time.FORMAT_SHORT));
+    }
+
+    // The latest moment among a day's rows; null when none has a time.
+    function lastAt(rows as Array<Array>) as Number? {
+        var last = null;
+        for (var i = 0; i < rows.size(); i++) {
+            var at = rows[i][1];
+            if (at != null && (last == null || at > last)) { last = at; }
+        }
+        return last;
+    }
+
+    function find(days as Array, iso as String) as Array? {
+        for (var i = 0; i < days.size(); i++) {
+            if (iso.equals(days[i][0])) { return days[i] as Array; }
+        }
+        return null;
+    }
+
+    // Replaces the day with the same date, else inserts in date order.
+    function put(days as Array, day as Array) as Array {
+        var out = [] as Array;
+        var placed = false;
+        var rd = Parasha.rdFromIso(day[0] as String);
+        for (var i = 0; i < days.size(); i++) {
+            var d = days[i] as Array;
+            var drd = Parasha.rdFromIso(d[0] as String);
+            if (drd == rd) {
+                out.add(day);
+                placed = true;
+            } else {
+                if (!placed && drd > rd) {
+                    out.add(day);
+                    placed = true;
+                }
+                out.add(d);
+            }
+        }
+        if (!placed) { out.add(day); }
+        return out;
+    }
+
+    // Keeps yesterday until its last row has passed, today, and up to DAYS_AHEAD days on.
+    function prune(days as Array, todayIso as String, nowSec as Number) as Array {
+        var today = Parasha.rdFromIso(todayIso);
+        var out = [] as Array;
+        for (var i = 0; i < days.size(); i++) {
+            var d = days[i] as Array;
+            var rd = Parasha.rdFromIso(d[0] as String);
+            if (rd < today - 1 || rd > today + DAYS_AHEAD) { continue; }
+            if (rd == today - 1) {
+                var last = lastAt(d[2] as Array<Array>);
+                if (last == null || last <= nowSec) { continue; }
+            }
+            out.add(d);
+        }
+        return out;
+    }
+
+    // Days from today on with no stored day for this place, oldest first, at most PER_RUN.
+    function toFetch(days as Array, want as Array, todayIso as String) as Array<String> {
+        var out = [] as Array<String>;
+        for (var k = 0; k <= DAYS_AHEAD && out.size() < PER_RUN; k++) {
+            var iso = isoShift(todayIso, k);
+            var d = find(days, iso);
+            if (d == null || !matches(d[1] as Array, want)) { out.add(iso); }
+        }
+        return out;
+    }
+
+    function missingSoon(days as Array, want as Array, todayIso as String) as Boolean {
+        for (var k = 0; k <= 1; k++) {
+            var d = find(days, isoShift(todayIso, k));
+            if (d == null || !matches(d[1] as Array, want)) { return true; }
+        }
+        return false;
+    }
+
+    // The row with the smallest time after now; list order does not matter.
+    function nextIndex(rows as Array<Array>, nowSec as Number) as Number? {
+        var best = null;
+        var bestAt = 0;
+        for (var i = 0; i < rows.size(); i++) {
+            var at = rows[i][1];
+            if (at != null && at > nowSec && (best == null || at < bestAt)) {
+                best = i;
+                bestAt = at;
+            }
+        }
+        return best;
+    }
+
+    // [day, next row index] to show: yesterday while its last row is ahead, else today, else tomorrow once today is done.
+    function pick(days as Array, nowSec as Number, todayIso as String, lat as Double, lon as Double) as Array? {
+        var y = find(days, isoShift(todayIso, -1));
+        var t = find(days, todayIso);
+        if (y != null && showable(y[1] as Array, lat, lon)) {
+            var yLast = lastAt(y[2] as Array<Array>);
+            if (yLast != null && yLast > nowSec) { return [y, nextIndex(y[2] as Array<Array>, nowSec)] as Array; }
+        }
+        if (t == null || !showable(t[1] as Array, lat, lon)) { return null; }
+        var tLast = lastAt(t[2] as Array<Array>);
+        if (tLast != null && tLast > nowSec) { return [t, nextIndex(t[2] as Array<Array>, nowSec)] as Array; }
+        var m = find(days, isoShift(todayIso, 1));
+        if (m != null && showable(m[1] as Array, lat, lon)) { return [m, nextIndex(m[2] as Array<Array>, nowSec)] as Array; }
+        return [t, null] as Array;
+    }
+
+    // One row above the next one (or the end when none is left), inside the list.
+    function initialTop(nextIdx as Number?, count as Number) as Number {
+        if (nextIdx == null) { return clampTop(count, count); }
+        return clampTop(nextIdx - 1, count);
+    }
+
+    function clampTop(top as Number, count as Number) as Number {
+        var max = count > 5 ? count - 5 : 0;
+        return top < 0 ? 0 : (top > max ? max : top);
+    }
+
+    function load() as Array {
+        var v = Storage.getValue(STORE_KEY);
+        return v instanceof Array ? v as Array : [] as Array;
+    }
+
+    function save(days as Array) as Void {
+        Storage.setValue(STORE_KEY, days);
+    }
+
+    function isNum(x) as Boolean {
+        return x instanceof Number || x instanceof Float || x instanceof Double || x instanceof Long;
+    }
+
+    // [lat, lon] stored by SunTimes.location(), else null.
+    function position() as Array<Double>? {
+        var v = Storage.getValue(LOC_KEY);
+        if (v instanceof Array && v.size() == 2 && isNum(v[0]) && isNum(v[1])) {
+            return [v[0].toDouble(), v[1].toDouble()] as Array<Double>;
+        }
+        return null;
     }
 }
