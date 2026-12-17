@@ -14,3 +14,6 @@ node_modules/
 .superpowers/
 .claude/
 logs/
+
+# FamCal API key (local only)
+glance/resources-private/

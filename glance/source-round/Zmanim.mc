@@ -1,5 +1,6 @@
 import Toybox.Application;
 import Toybox.Application.Storage;
+import Toybox.Background;
 import Toybox.Lang;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -160,6 +161,7 @@ module Zmanim {
             "date" => iso, "community" => "sephardi"} as Dictionary<String, String>;
     }
 
+    const BASE_URL = "https://famcal.bot/api/v1/";
     const STORE_KEY = "zm";
     const LOC_KEY = "loc";
     const DAYS_AHEAD = 6;
@@ -313,5 +315,29 @@ module Zmanim {
             return [v[0].toDouble(), v[1].toDouble()] as Array<Double>;
         }
         return null;
+    }
+
+    // The FamCal key from the private resource file; null when it is absent or empty.
+    function apiKey() as String? {
+        try {
+            var v = Application.Properties.getValue("famcalKey");
+            if (v instanceof String && !"".equals(v)) { return v as String; }
+        } catch (e) {
+            Parasha.log("famcal key unreadable");
+        }
+        return null;
+    }
+
+    // App open: when today or tomorrow is missing for this place, ask for a background run soon.
+    function syncIfMissing() as Void {
+        var pos = position();
+        if (apiKey() == null || pos == null) { return; }
+        if (!missingSoon(load(), placeFor(pos[0], pos[1]), todayIso())) { return; }
+        Parasha.log("famcal soon");
+        try {
+            Parasha.registerSoon(Background.getTemporalEventRegisteredTime());
+        } catch (e) {
+            Parasha.log("famcal register failed " + e.getErrorMessage());
+        }
     }
 }

@@ -7,10 +7,12 @@ import Toybox.WatchUi;
 module Hooks {
 
     function service() as System.ServiceDelegate {
-        return new ParashaService();
+        return new ZmanimService();
     }
 
     function initialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        SunTimes.location();
+        Zmanim.syncIfMissing();
         return [new DetailView()];
     }
 }

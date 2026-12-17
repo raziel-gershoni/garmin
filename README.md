@@ -62,6 +62,8 @@ monkeyc -d venu441mm -f monkey.jungle -o bin/HebrewFace-venu.prg -y ~/.connectiq
 
 In `glance/` the outputs are `bin/HebrewDate.prg` and `bin/HebrewDate-venu.prg`. `-r` makes the small release build.
 
+Zmanim on the Venu need a FamCal API key: copy `glance/resources-private.example/` to `glance/resources-private/` and put the key in `properties.xml`. That folder is gitignored; without it the app builds and shows sunrise and sunset.
+
 ## Tests
 
 ```sh
