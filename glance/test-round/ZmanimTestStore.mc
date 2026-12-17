@@ -6,7 +6,7 @@ import Toybox.Lang;
 (:test)
 module ZmanimTestStore {
     function keys() as Array<String> {
-        return [Zmanim.STORE_KEY, Zmanim.LOC_KEY, Parasha.ITEMS_KEY, Parasha.FETCHED_AT_KEY, Parasha.END_RD_KEY] as Array<String>;
+        return [Zmanim.STORE_KEY, Zmanim.LOC_KEY, Parasha.ITEMS_KEY, Parasha.FETCHED_AT_KEY, Parasha.END_RD_KEY, Parasha.RAN_AT_KEY] as Array<String>;
     }
 
     function save() as Array {

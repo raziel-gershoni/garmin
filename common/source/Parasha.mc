@@ -16,6 +16,7 @@ module Parasha {
     const FETCHED_AT_KEY = "hcAt";
     const END_RD_KEY = "hcEnd";
     const SPAN_KEY = "hcSpan";
+    const RAN_AT_KEY = "hcRan";   // when a background run last started (the platform's own record resets at app start)
     const DEFAULT_SPAN_DAYS = 42;
     const MIN_SPAN_DAYS = 14;
     const MAX_AGE_SEC = 72000; // 20 hours
@@ -64,10 +65,9 @@ module Parasha {
         return Time.now().value() - at > MAX_AGE_SEC || endRd - todayRd < MIN_SPAN_DAYS;
     }
 
-    // Called from the foreground. At app start (soon) with an empty cache, fetch as soon as allowed:
-    // a past or present moment fires at once, but not within 5 minutes of the last event. Otherwise,
-    // including after a failed background run, retry hourly, so an offline watch does not wake
-    // every 5 minutes.
+    // Called from the foreground. At app start (soon) with an empty cache, fetch as soon as allowed
+    // (registerSoon). A one-off that has not run yet is kept (syncAction). Otherwise, including after
+    // a failed background run, retry hourly, so an offline watch does not wake every 5 minutes.
     function scheduleSync(soon as Boolean) as Void {
         if (!(Toybox has :Background)) {
             return;
@@ -76,11 +76,14 @@ module Parasha {
         // next start tries again.
         try {
             var registered = Background.getTemporalEventRegisteredTime();
-            var action = syncAction(soon, Storage.getValue(ITEMS_KEY) != null, registered, lastEventSec(), Time.now().value());
+            var fired = firedSec();
+            var now = Time.now().value();
+            var action = syncAction(soon, Storage.getValue(ITEMS_KEY) != null, registered, fired, now);
             if (action == SYNC_SOON) {
                 registerSoon(registered);
             } else if (action == SYNC_KEEP) {
-                log("sync soon kept");
+                log("sync soon kept, due " + ((registered as Time.Moment).value() - now) + "s, last run "
+                    + (fired == null ? "never" : (now - fired) + "s ago"));
             } else if (action == SYNC_HOURLY) {
                 Background.registerForTemporalEvent(new Time.Duration(TEMPORAL_PERIOD_SEC));
                 log("sync hourly");
@@ -96,7 +99,8 @@ module Parasha {
     }
 
     // The decision behind scheduleSync. soon: an app or glance start (else: a background run just
-    // ended); cached: the parasha cache exists; lastSec: when the last temporal event fired, if ever.
+    // ended); cached: the parasha cache exists; lastSec: when the last background run started, if
+    // ever (firedSec).
     // A one-off still waiting to fire is kept either way, so neither the glance nor another run's end
     // cancels the app's fetch-soon; once it has fired, the hourly takes over again.
     function syncAction(soon as Boolean, cached as Boolean, registered as Time.Moment or Time.Duration or Null,
@@ -122,12 +126,26 @@ module Parasha {
         return last == null ? null : last.value();
     }
 
+    // When the last background run started: the platform's record, which reads null after any app
+    // or glance start, merged with the time each run stores itself (RAN_AT_KEY).
+    function firedSec() as Number? {
+        var ran = Storage.getValue(RAN_AT_KEY);
+        return latest(lastEventSec(), ran instanceof Number ? ran as Number : null);
+    }
+
+    function latest(a as Number?, b as Number?) as Number? {
+        if (a == null) {
+            return b;
+        }
+        return (b != null && b > a) ? b : a;
+    }
+
     // Registers the one-off sync for now, or 5 minutes after the last event if that is later (the
     // platform's spacing), unless one is already waiting. Callers wrap it in try/catch.
     function registerSoon(registered as Time.Moment or Time.Duration or Null) as Void {
         var lastSec = lastEventSec();
         var now = Time.now().value();
-        if (pendingSoon(registered, lastSec, now)) {
+        if (pendingSoon(registered, firedSec(), now)) {
             return;
         }
         var at = (lastSec != null && lastSec + 300 > now) ? lastSec + 300 : now;
@@ -212,6 +230,7 @@ class ParashaService extends System.ServiceDelegate {
     }
 
     function onTemporalEvent() as Void {
+        Storage.setValue(Parasha.RAN_AT_KEY, Time.now().value());
         if (!Parasha.needsRefresh(Parasha.todayRd())) {
             Parasha.log("event: cache fresh");
             finish(null);

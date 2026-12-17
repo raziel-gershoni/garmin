@@ -6,8 +6,9 @@ import Toybox.System;
 import Toybox.Time;
 
 // The parasha step runs as ever; then up to PER_RUN missing days come from FamCal, one after another.
-// Garmin ends a background job 30 s after it starts, so no request starts after Zmanim.BUDGET_MS: the job
-// exits cleanly (and onBackgroundData restores the hourly schedule) and the rest waits for the next run.
+// Garmin ends a background job 30 s after it starts, so no request starts after Zmanim.BUDGET_MS,
+// leaving 10 s for the last answer; the rest waits for the next run. An answer slower than that is
+// still cut off at 30 s (days already stored stay).
 (:background)
 class ZmanimService extends ParashaService {
     private var _start as Number;

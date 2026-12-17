@@ -120,6 +120,13 @@ function parashaPendingSoon(logger as Logger) as Boolean {
         && !Parasha.pendingSoon(new Time.Moment(900), 950, 1000);          // it has fired
 }
 
+// The last run's start is the later of the platform's record and the stored one.
+(:test)
+function parashaLatestRun(logger as Logger) as Boolean {
+    return Parasha.latest(null, null) == null && Parasha.latest(900, null) == 900 && Parasha.latest(null, 950) == 950
+        && Parasha.latest(900, 950) == 950 && Parasha.latest(990, 950) == 990;
+}
+
 // The glance (soon) and the end of another background run (not soon) both keep a one-off that is
 // still waiting; once it has fired, the hourly comes back.
 (:test)
