@@ -81,3 +81,4 @@ The test fixtures come from `@hebcal/core` (`cd tools && npm install`):
 - `node titles-oracle.mjs` writes the parasha/holiday title fixtures used by the layout tests.
 - `python3 tools/make_assets.py` regenerates the icon font, the seven-segment time font, launcher icons and the band's dither bitmap.
 - `node build-icons.mjs` (in `tools/`) regenerates the Venu icons from Material Design Icons (licence in `tools/LICENSE-mdi.txt`).
+- `node famcal-towns.mjs` regenerates the Venu's town list from FamCal's `src/site/cities.ts` (read-only), when FamCal adds towns.
