@@ -26,12 +26,12 @@ Two Connect IQ apps for the Instinct 3 (Tactical) Solar (`instinct3solar45mm`) a
     - A barely visible dark grey hour hand under the data shows where the hour hand would be in the other season: on summer time through the winter, on winter time through the summer.
     - The always-on view is dim, with grey hands, and shifts a few pixels each minute against burn-in.
     - Touch-and-hold on a ring opens the matching native Garmin view (heart rate, steps, battery, sunrise/sunset and so on); checked on the watch.
-- **Hebrew Date** (`glance/`): a glance with the Hebrew date and parasha, for use with any watch face. Opening it shows both dates, the parasha, sunrise and sunset, laid out like the face. On the Venu the detail view is round, with the dates on the rim and the Gregorian date under 12. The middle lists the day's zmanim from FamCal (Sephardi), five rows at a time: swipe up and down to scroll. The next zman is bold (white, or orange for candle lighting and the end of Shabbat or Yom Tov, which are always orange until they pass); past ones are dim. Without a stored list (no key, no phone yet, or far from it) it shows sunrise and sunset instead.
+- **Hebrew Date** (`glance/`): a glance with the Hebrew date and parasha, for use with any watch face. Opening it shows both dates, the parasha, sunrise and sunset, laid out like the face. On the Venu the detail view is round, with the dates on the rim and the Gregorian date under 12. The middle lists the day's zmanim from ZeHayom, formerly FamCal (Sephardi), five rows at a time: swipe up and down to scroll. The next zman is bold (white, or orange for candle lighting and the end of Shabbat or Yom Tov, which are always orange until they pass); past ones are dim. Without a stored list (no key, no phone yet, or far from it) it shows sunrise and sunset instead.
 
 How it works:
 - **Hebrew date:** calculated on the watch, so it works offline. It changes at sunset, using the watch's own sunset when available. Otherwise it calculates sunset from the last known GPS position, or Jerusalem if there's none.
 - **Parasha and holidays:** come from [Hebcal](https://www.hebcal.com) on the Israel schedule. They are fetched at most once a day through the phone and cached about six weeks ahead.
-- **Zmanim (Venu):** come from FamCal's API (`/api/v1/day`) through the phone, in the same hourly background job, up to three days a run, and a week is kept on the watch. Within 3 km of one of FamCal's Israeli towns the watch asks by town, so the times match FamCal's bot (the town's highest point); elsewhere it asks by position. Opening the app with today's or tomorrow's list missing fetches them a few seconds later. Design: `docs/superpowers/specs/2026-12-16-venu-zmanim-design.md`.
+- **Zmanim (Venu):** come from ZeHayom's API (`https://zehayom.app/api/v1/day`) through the phone, in the same hourly background job, up to three days a run, and a week is kept on the watch. Within 3 km of one of ZeHayom's Israeli towns the watch asks by town, so the times match ZeHayom's bot (the town's highest point); elsewhere it asks by position. Opening the app with today's or tomorrow's list missing fetches them a few seconds later. Design: `docs/superpowers/specs/2026-12-16-venu-zmanim-design.md`.
 
 Design: `docs/superpowers/specs/2026-10-18-hebrew-face-design.md`.
 
@@ -63,7 +63,7 @@ monkeyc -d venu441mm -f monkey.jungle -o bin/HebrewFace-venu.prg -y ~/.connectiq
 
 In `glance/` the outputs are `bin/HebrewDate.prg` and `bin/HebrewDate-venu.prg`. `-r` makes the small release build.
 
-Zmanim on the Venu need a FamCal API key: copy `glance/resources-private.example/` to `glance/resources-private/` and put the key in `properties.xml`. That folder is gitignored; without it the app builds and shows sunrise and sunset.
+Zmanim on the Venu need a ZeHayom API key (admin panel, API keys, New key): copy `glance/resources-private.example/` to `glance/resources-private/` and put the key in `properties.xml`. That folder is gitignored; without it the app builds and shows sunrise and sunset.
 
 ## Tests
 
@@ -84,4 +84,4 @@ The test fixtures come from `@hebcal/core` (`cd tools && npm install`):
 - `node titles-oracle.mjs` writes the parasha/holiday title fixtures used by the layout tests.
 - `python3 tools/make_assets.py` regenerates the icon font, the seven-segment time font, launcher icons and the band's dither bitmap.
 - `node build-icons.mjs` (in `tools/`) regenerates the Venu icons from Material Design Icons (licence in `tools/LICENSE-mdi.txt`).
-- `node famcal-towns.mjs` regenerates the Venu's town list from FamCal's `src/site/cities.ts` (read-only), when FamCal adds towns.
+- `node famcal-towns.mjs` regenerates the Venu's town list from ZeHayom's `src/site/cities.ts` (read-only, in the `famcalbot` repo), when it adds towns.

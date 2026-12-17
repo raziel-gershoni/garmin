@@ -16,7 +16,7 @@
 - FamCal (`~/development/famcalbot`) is read-only: read files only; never edit, build, install, or call its live site from tests.
 - Tests never touch the network and never contain the real key; a test key is the literal `"test-key"`.
 - The key never appears in a log line, test, commit or the README. Never log request headers or options.
-- Base URL constant: `https://famcal.bot/api/v1/`; endpoint `day`. Query parameters exactly: `city` (town) or `lat`+`lon` (4 decimals), plus `date` (`yyyy-MM-dd`) and `community=sephardi`. No `lang`, nothing else (FamCal answers 400 `UNKNOWN_PARAMETER` to anything extra).
+- Base URL constant: `https://zehayom.app/api/v1/` (was `famcal.bot` until the rebrand); endpoint `day`. Query parameters exactly: `city` (town) or `lat`+`lon` (4 decimals), plus `date` (`yyyy-MM-dd`) and `community=sephardi`. No `lang`, nothing else (FamCal answers 400 `UNKNOWN_PARAMETER` to anything extra).
 - Header: `Authorization: Bearer <key>`; response type JSON.
 - Storage: zmanim under key `zm`; position read from key `loc` (`[lat, lon]` Doubles, written by `SunTimes.location()`). Every Storage value stays under 8 KB.
 - Logging through `Parasha.log`, every zmanim line starting `famcal `; response lines read `famcal <status> [<error code>] mem <used>/<total>`.
@@ -388,7 +388,7 @@ function zmWeekFitsStorage(logger as Logger) as Boolean {
 **Interfaces:**
 - Consumes: Tasks 1, 3–5.
 - Produces:
-  - `Zmanim.BASE_URL = "https://famcal.bot/api/v1/"` (the one place the address lives).
+  - `Zmanim.BASE_URL = "https://zehayom.app/api/v1/"` (the one place the address lives).
   - Property `famcalKey` (type string, empty in the example): `<properties><property id="famcalKey" type="string"></property></properties>`.
   - `Zmanim.apiKey() as String?`: `Application.Properties.getValue("famcalKey")` in try/catch (an undefined property throws when the private file is absent); null or `""` → null. The catch logs `famcal key unreadable`.
   - `Zmanim.syncIfMissing() as Void` (foreground, app open): with a key and a `position()`, when `missingSoon(load(), placeFor(pos), todayIso())` → log `famcal soon` and, in try/catch, `Parasha.registerSoon(Background.getTemporalEventRegisteredTime())`.

@@ -13,7 +13,7 @@ Date: 2026-12-16. Builds on the glance app (`glance/`) and its parasha service (
 
 ## Approaches
 
-- **A. FamCal's API through the phone (chosen by the user).** The app's background job asks `famcal.bot/api/v1/day` for each day's zmanim and keeps a week on the watch. The times are FamCal's own (same engine, rules and community as its bot and Mini App), so the watch and FamCal never disagree, and a rule fix in FamCal reaches the watch with no new build. Cost: the phone must be in reach now and then, and one request per day of data.
+- **A. FamCal's API through the phone (chosen by the user).** The app's background job asks `zehayom.app/api/v1/day` (FamCal is now ZeHayom) for each day's zmanim and keeps a week on the watch. The times are FamCal's own (same engine, rules and community as its bot and Mini App), so the watch and FamCal never disagree, and a rule fix in FamCal reaches the watch with no new build. Cost: the phone must be in reach now and then, and one request per day of data.
 - **B. Port FamCal's rules to the watch.** Works with no phone at all, but it copies FamCal's engine: about 20 rules, three communities, Israeli point heights from a terrain map that cannot fit on a watch. Two copies of the rules would drift apart. Rejected.
 - **C. Fetch only while the screen is open.** Simpler, with no background work, but the phone must be in reach at that moment, every opening waits on Bluetooth, and nothing works offline. Rejected; the app already fetches the parasha in the background.
 
@@ -117,9 +117,9 @@ FamCal counts a place's height two ways in Israel. The bot and the Mini App coun
 
 ### Fetching (background job, Venu only)
 
-- **Request:** `GET https://famcal.bot/api/v1/day?city=<slug>&date=yyyy-MM-dd&community=sephardi` in a listed town, otherwise `…/day?lat=…&lon=…&date=…&community=sephardi`. The header is `Authorization: Bearer <key>`, JSON response. `lang` is left out: the names are the watch's own, and the default English answer is smaller. No other parameter is sent.
-- **Address (my call):** the base address is one constant in the code, `https://famcal.bot/api/v1/`.
-  - FamCal is being renamed to Zehayom (draft `famcalbot/docs/superpowers/specs/2026-12-16-rebrand-zehayom-design.md`, not yet approved). Under that draft, `famcal.bot/api/v1/*` stays served, without a redirect, for at least 180 days after the move. `zehayom.app` does not answer yet.
+- **Request:** `GET https://zehayom.app/api/v1/day?city=<slug>&date=yyyy-MM-dd&community=sephardi` in a listed town, otherwise `…/day?lat=…&lon=…&date=…&community=sephardi`. The header is `Authorization: Bearer <key>`, JSON response. `lang` is left out: the names are the watch's own, and the default English answer is smaller. No other parameter is sent.
+- **Address (the user's call, 2026-12-17: "also you can move to zehayom.app"):** the base address is one constant in the code, `https://zehayom.app/api/v1/`.
+  - FamCal is now ZeHayom (`famcalbot/docs/superpowers/specs/2026-12-16-rebrand-zehayom-design.md`; API reference `docs/api/jewish-times-v1.md`). The API and its keys are unchanged; `famcal.bot/api/v1/*` stays served, without a redirect, for at least 180 days, so a watch with an older build keeps working.
   - After the move, the constant changes in one line and the user copies the new `.prg` to the watch. A sideloaded app never updates itself, and moving the address to the private file would not avoid that rebuild.
 - **Position:** the last known position the app stored (`Storage` key `loc`, written by the screen and the glance; `SunTimes.location()`), with lat/lon to 4 decimals. It picks the town or the point as above. With no stored position there is no request (logged): Jerusalem's times would mislead someone elsewhere.
 - **Days kept:** today through 6 days ahead, fetched today first, then tomorrow, then the rest. Yesterday's list is kept until its midnight row has passed. Older days are dropped.
@@ -180,7 +180,7 @@ FamCal counts a place's height two ways in Israel. The bot and the Mini App coun
 - Render tests at 390 px: every name fits its row at some allowed size, in regular and bold. Screens are drawn with a list, with no list (fallback) and scrolled to the end.
 - The parasha tests and both watches' suites pass unchanged.
 - The generated town list: 51 rows, `harish` among them, each point to 4 decimals.
-- **One live check before the watch:** the simulator runs the real background job against `famcal.bot` with the user's key (a handful of GETs, one by town and one by point), to prove the header, the answer and the memory figure. The user's approval of this spec covers those requests.
+- **One live check before the watch:** the simulator runs the real background job against `zehayom.app` with the user's key (a handful of GETs, one by town and one by point), to prove the header, the answer and the memory figure. The user's approval of this spec covers those requests.
 - Then on the watch: the list, swipes, Back, and the log lines.
 
 ## Left to the builder

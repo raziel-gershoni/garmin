@@ -161,7 +161,7 @@ module Zmanim {
             "date" => iso, "community" => "sephardi"} as Dictionary<String, String>;
     }
 
-    const BASE_URL = "https://famcal.bot/api/v1/";
+    const BASE_URL = "https://zehayom.app/api/v1/";
     const STORE_KEY = "zm";
     const LOC_KEY = "loc";
     const DAYS_AHEAD = 6;
