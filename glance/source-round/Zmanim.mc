@@ -107,4 +107,55 @@ module Zmanim {
         var c = (e as Dictionary)["code"];
         return c instanceof String ? c as String : null;
     }
+
+    // Radii in km: a town is chosen within TOWN_KM; a stored point day matches within MATCH_KM; a stored day shows within SHOW_KM.
+    const TOWN_KM = 3.0d;
+    const MATCH_KM = 2.0d;
+    const SHOW_KM = 10.0d;
+
+    // Equirectangular distance: plenty accurate over a few km.
+    function distanceKm(lat1 as Double, lon1 as Double, lat2 as Double, lon2 as Double) as Double {
+        var rad = Math.PI / 180.0d;
+        var dLat = (lat2 - lat1) * rad;
+        var dLon = (lon2 - lon1) * rad * Math.cos((lat1 + lat2) / 2.0d * rad).toDouble();
+        return 6371.0d * Math.sqrt(dLat * dLat + dLon * dLon).toDouble();
+    }
+
+    // [slug or null, lat, lon]: the nearest FamCal town within TOWN_KM, else the point itself.
+    function placeFor(lat as Double, lon as Double) as Array {
+        var best = -1;
+        var bestKm = TOWN_KM;
+        for (var i = 0; i < ZmanimTowns.SLUGS.size(); i++) {
+            var km = distanceKm(lat, lon, ZmanimTowns.LATS[i].toDouble(), ZmanimTowns.LONS[i].toDouble());
+            if (km <= bestKm) {
+                bestKm = km;
+                best = i;
+            }
+        }
+        if (best < 0) { return [null, lat, lon] as Array; }
+        return [ZmanimTowns.SLUGS[best], ZmanimTowns.LATS[best].toDouble(), ZmanimTowns.LONS[best].toDouble()] as Array;
+    }
+
+    // Two towns match by slug, two points by distance; a town and a point never match.
+    function matches(dayPlace as Array, want as Array) as Boolean {
+        var a = dayPlace[0];
+        var b = want[0];
+        if (a != null || b != null) {
+            return a != null && b != null && (a as String).equals(b);
+        }
+        return distanceKm(dayPlace[1] as Double, dayPlace[2] as Double, want[1] as Double, want[2] as Double) <= MATCH_KM;
+    }
+
+    function showable(dayPlace as Array, lat as Double, lon as Double) as Boolean {
+        return distanceKm(dayPlace[1] as Double, dayPlace[2] as Double, lat, lon) <= SHOW_KM;
+    }
+
+    // Query for FamCal's /day: the town by name, else the point to 4 decimals.
+    function params(place as Array, iso as String) as Dictionary<String, String> {
+        if (place[0] != null) {
+            return {"city" => place[0] as String, "date" => iso, "community" => "sephardi"} as Dictionary<String, String>;
+        }
+        return {"lat" => (place[1] as Double).format("%.4f"), "lon" => (place[2] as Double).format("%.4f"),
+            "date" => iso, "community" => "sephardi"} as Dictionary<String, String>;
+    }
 }

@@ -50,3 +50,38 @@ function zmCompactNullsAndErrors(logger as Logger) as Boolean {
         && "INVALID_KEY".equals(Zmanim.errorCode(err))
         && Zmanim.errorCode(null) == null && Zmanim.errorCode("text") == null;
 }
+
+(:test)
+function zmPlaces(logger as Logger) as Boolean {
+    var d = Zmanim.distanceKm(32.4618d, 35.0455d, 32.5688d, 34.9543d);
+    var near = Zmanim.placeFor(32.4618d + 0.026080d, 35.0455d);   // 2.9 km north of Harish
+    var far = Zmanim.placeFor(32.4618d + 0.027879d, 35.0455d);    // 3.1 km north
+    return (d - 14.652d).abs() < 0.01d
+        && "harish".equals(Zmanim.placeFor(32.4618d, 35.0455d)[0])
+        && "harish".equals(near[0]) && (near[1] - 32.4618d).abs() < 0.00005d
+        && far[0] == null && far[1] == 32.4618d + 0.027879d
+        && "bnei-brak".equals(Zmanim.placeFor(32.0815d, 34.8300d)[0])  // 0.37 km from Bnei Brak, 1.82 from Ramat Gan
+        && Zmanim.placeFor(40.7143d, -74.0060d)[0] == null;
+}
+
+(:test)
+function zmMatchAndShow(logger as Logger) as Boolean {
+    var town = ["harish", 32.4618d, 35.0455d];
+    var point = [null, 32.4618d, 35.0455d];
+    return Zmanim.matches(town, ["harish", 32.4618d, 35.0455d])
+        && !Zmanim.matches(town, ["zichron-yaakov", 32.5688d, 34.9543d])
+        && !Zmanim.matches(town, point) && !Zmanim.matches(point, town)
+        && Zmanim.matches(point, [null, 32.4618d + 0.017087d, 35.0455d])    // 1.9 km
+        && !Zmanim.matches(point, [null, 32.4618d + 0.018886d, 35.0455d])   // 2.1 km
+        && Zmanim.showable(town, 32.4618d + 0.089033d, 35.0455d)            // 9.9 km
+        && !Zmanim.showable(town, 32.4618d + 0.090831d, 35.0455d);          // 10.1 km
+}
+
+(:test)
+function zmParams(logger as Logger) as Boolean {
+    var t = Zmanim.params(["harish", 32.4618d, 35.0455d], "2026-12-17");
+    var p = Zmanim.params([null, 32.46181234d, 35.0455d], "2026-12-17");
+    return t.size() == 3 && "harish".equals(t["city"]) && "2026-12-17".equals(t["date"]) && "sephardi".equals(t["community"])
+        && p.size() == 4 && "32.4618".equals(p["lat"]) && "35.0455".equals(p["lon"])
+        && "2026-12-17".equals(p["date"]) && "sephardi".equals(p["community"]);
+}
