@@ -20,6 +20,7 @@ module Parasha {
     const MIN_SPAN_DAYS = 14;
     const MAX_AGE_SEC = 72000; // 20 hours
     const TEMPORAL_PERIOD_SEC = 3600;
+    const SOON_GRACE_SEC = 300;
 
     // Set by the app when a background sync finishes, so views reload the cache.
     var changed = false;
@@ -71,11 +72,10 @@ module Parasha {
         try {
             var registered = Background.getTemporalEventRegisteredTime();
             if (soon && Storage.getValue(ITEMS_KEY) == null) {
-                if (!(registered instanceof Time.Moment)) {
-                    var last = Background.getLastTemporalEventTime();
-                    Background.registerForTemporalEvent(last == null ? Time.now() : last.add(new Time.Duration(300)));
-                    log("sync soon, last " + (last == null ? "none" : (Time.now().value() - last.value()) + "s ago"));
-                }
+                registerSoon(registered);
+            } else if (soon && pendingSoon(registered, Time.now().value())) {
+                // The app's one-off is still pending: the glance must not replace it with the hourly.
+                log("sync soon kept");
             } else if (!(registered instanceof Time.Duration)) {
                 Background.registerForTemporalEvent(new Time.Duration(TEMPORAL_PERIOD_SEC));
                 log("sync hourly");
@@ -87,6 +87,20 @@ module Parasha {
             } catch (e2) {
                 log("hourly failed: " + e2.getErrorMessage());
             }
+        }
+    }
+
+    // True while a one-off registered within the grace period is still waiting (or has just fired).
+    function pendingSoon(registered as Time.Moment or Time.Duration or Null, nowSec as Number) as Boolean {
+        return registered instanceof Time.Moment && registered.value() > nowSec - SOON_GRACE_SEC;
+    }
+
+    // Registers the one-off sync, unless one is already registered. Callers wrap it in try/catch.
+    function registerSoon(registered as Time.Moment or Time.Duration or Null) as Void {
+        if (!(registered instanceof Time.Moment)) {
+            var last = Background.getLastTemporalEventTime();
+            Background.registerForTemporalEvent(last == null ? Time.now() : last.add(new Time.Duration(300)));
+            log("sync soon, last " + (last == null ? "none" : (Time.now().value() - last.value()) + "s ago"));
         }
     }
 
@@ -161,10 +175,15 @@ class ParashaService extends System.ServiceDelegate {
         ServiceDelegate.initialize();
     }
 
+    // The one place the service ends; subclasses override it to chain more work first.
+    function finish(result as Boolean?) as Void {
+        Background.exit(result);
+    }
+
     function onTemporalEvent() as Void {
         if (!Parasha.needsRefresh(Parasha.todayRd())) {
             Parasha.log("event: cache fresh");
-            Background.exit(null);
+            finish(null);
             return;
         }
         Parasha.log("event: fetching, phone " + System.getDeviceSettings().phoneConnected);
@@ -198,12 +217,12 @@ class ParashaService extends System.ServiceDelegate {
             Storage.setValue(Parasha.ITEMS_KEY, items);
             Storage.setValue(Parasha.FETCHED_AT_KEY, Time.now().value());
             Storage.setValue(Parasha.END_RD_KEY, Parasha.todayRd() + span);
-            Background.exit(true);
+            finish(true);
             return;
         }
         if (code == Communications.NETWORK_RESPONSE_OUT_OF_MEMORY && span > Parasha.MIN_SPAN_DAYS) {
             Storage.setValue(Parasha.SPAN_KEY, span / 2);
         }
-        Background.exit(false);
+        finish(false);
     }
 }

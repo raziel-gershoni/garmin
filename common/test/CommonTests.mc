@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.Time;
 
 (:test)
 function hebrewDatesMatchHebcal(logger as Logger) as Boolean {
@@ -106,4 +107,13 @@ function todayRollsOverAtSunset(logger as Logger) as Boolean {
     return Today.hebrewRd(1000, 12 * 3600, sun) == 1000
         && Today.hebrewRd(1000, 17 * 3600, sun) == 1001
         && Today.hebrewRd(1000, 23 * 3600, null) == 1000;
+}
+
+(:test)
+function parashaPendingSoon(logger as Logger) as Boolean {
+    return !Parasha.pendingSoon(null, 1000)
+        && !Parasha.pendingSoon(new Time.Duration(3600), 1000)
+        && Parasha.pendingSoon(new Time.Moment(1000 - 299), 1000)
+        && !Parasha.pendingSoon(new Time.Moment(1000 - 301), 1000)
+        && Parasha.pendingSoon(new Time.Moment(1300), 1000);
 }

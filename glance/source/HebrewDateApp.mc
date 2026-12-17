@@ -12,7 +12,7 @@ class HebrewDateApp extends Application.AppBase {
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         Parasha.scheduleSync(true);
-        return [new DetailView()];
+        return Hooks.initialView();
     }
 
     (:glance)
@@ -22,7 +22,7 @@ class HebrewDateApp extends Application.AppBase {
     }
 
     function getServiceDelegate() as [System.ServiceDelegate] {
-        return [new ParashaService()];
+        return [Hooks.service()];
     }
 
     // The service writes the cache itself; this only refreshes the schedule and the screen.
