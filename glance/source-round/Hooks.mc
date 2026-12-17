@@ -13,6 +13,7 @@ module Hooks {
     function initialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         SunTimes.location();
         Zmanim.syncIfMissing();
-        return [new DetailView()];
+        var view = new DetailView();
+        return [view, new DetailDelegate(view)];
     }
 }
