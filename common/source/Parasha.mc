@@ -21,6 +21,11 @@ module Parasha {
     const MAX_AGE_SEC = 72000; // 20 hours
     const TEMPORAL_PERIOD_SEC = 3600;
     const SOON_GRACE_SEC = 300;
+    // What scheduleSync does (syncAction).
+    const SYNC_NONE = 0;
+    const SYNC_SOON = 1;
+    const SYNC_KEEP = 2;
+    const SYNC_HOURLY = 3;
 
     // Set by the app when a background sync finishes, so views reload the cache.
     var changed = false;
@@ -71,12 +76,12 @@ module Parasha {
         // next start tries again.
         try {
             var registered = Background.getTemporalEventRegisteredTime();
-            if (soon && Storage.getValue(ITEMS_KEY) == null) {
+            var action = syncAction(soon, Storage.getValue(ITEMS_KEY) != null, registered, lastEventSec(), Time.now().value());
+            if (action == SYNC_SOON) {
                 registerSoon(registered);
-            } else if (soon && pendingSoon(registered, Time.now().value())) {
-                // The app's one-off is still pending: the glance must not replace it with the hourly.
+            } else if (action == SYNC_KEEP) {
                 log("sync soon kept");
-            } else if (!(registered instanceof Time.Duration)) {
+            } else if (action == SYNC_HOURLY) {
                 Background.registerForTemporalEvent(new Time.Duration(TEMPORAL_PERIOD_SEC));
                 log("sync hourly");
             }
@@ -90,18 +95,44 @@ module Parasha {
         }
     }
 
-    // True while a one-off registered within the grace period is still waiting (or has just fired).
-    function pendingSoon(registered as Time.Moment or Time.Duration or Null, nowSec as Number) as Boolean {
-        return registered instanceof Time.Moment && registered.value() > nowSec - SOON_GRACE_SEC;
+    // The decision behind scheduleSync. soon: an app or glance start (else: a background run just
+    // ended); cached: the parasha cache exists; lastSec: when the last temporal event fired, if ever.
+    // A one-off still waiting to fire is kept either way, so neither the glance nor another run's end
+    // cancels the app's fetch-soon; once it has fired, the hourly takes over again.
+    function syncAction(soon as Boolean, cached as Boolean, registered as Time.Moment or Time.Duration or Null,
+                        lastSec as Number?, nowSec as Number) as Number {
+        if (soon && !cached) {
+            return SYNC_SOON;
+        }
+        if (pendingSoon(registered, lastSec, nowSec)) {
+            return SYNC_KEEP;
+        }
+        return registered instanceof Time.Duration ? SYNC_NONE : SYNC_HOURLY;
     }
 
-    // Registers the one-off sync, unless one is already registered. Callers wrap it in try/catch.
+    // A one-off that has not fired yet: set after the last event, and not more than SOON_GRACE_SEC
+    // overdue (registerSoon never sets one in the past, so an older one is stale and gives way).
+    function pendingSoon(registered as Time.Moment or Time.Duration or Null, lastSec as Number?, nowSec as Number) as Boolean {
+        return registered instanceof Time.Moment && (lastSec == null || registered.value() > lastSec)
+            && registered.value() > nowSec - SOON_GRACE_SEC;
+    }
+
+    function lastEventSec() as Number? {
+        var last = Background.getLastTemporalEventTime();
+        return last == null ? null : last.value();
+    }
+
+    // Registers the one-off sync for now, or 5 minutes after the last event if that is later (the
+    // platform's spacing), unless one is already waiting. Callers wrap it in try/catch.
     function registerSoon(registered as Time.Moment or Time.Duration or Null) as Void {
-        if (!(registered instanceof Time.Moment)) {
-            var last = Background.getLastTemporalEventTime();
-            Background.registerForTemporalEvent(last == null ? Time.now() : last.add(new Time.Duration(300)));
-            log("sync soon, last " + (last == null ? "none" : (Time.now().value() - last.value()) + "s ago"));
+        var lastSec = lastEventSec();
+        var now = Time.now().value();
+        if (pendingSoon(registered, lastSec, now)) {
+            return;
         }
+        var at = (lastSec != null && lastSec + 300 > now) ? lastSec + 300 : now;
+        Background.registerForTemporalEvent(new Time.Moment(at));
+        log("sync soon, last " + (lastSec == null ? "none" : (now - lastSec) + "s ago"));
     }
 
     // A line in the app's log file (/GARMIN/APPS/LOGS/<APP>.TXT, if that file exists), with the time.

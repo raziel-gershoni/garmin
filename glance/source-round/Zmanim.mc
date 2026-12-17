@@ -166,6 +166,7 @@ module Zmanim {
     const LOC_KEY = "loc";
     const DAYS_AHEAD = 6;
     const PER_RUN = 3;
+    const BUDGET_MS = 20000;   // no new request after this much of the background job's 30 s
 
     // Calendar arithmetic at UTC noon, so a DST change never skips or repeats a day.
     function isoShift(iso as String, k as Number) as String {

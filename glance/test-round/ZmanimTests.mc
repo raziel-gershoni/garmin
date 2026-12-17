@@ -158,14 +158,17 @@ function zmTopClamps(logger as Logger) as Boolean {
 (:test)
 function zmWeekFitsStorage(logger as Logger) as Boolean {
     var saved = ZmanimTestStore.save();
-    var days = [] as Array;
-    for (var k = -1; k <= 6; k++) {
-        var rows = [] as Array;
-        for (var i = 0; i < 17; i++) { rows.add([i, 1797413700 + i * 3600, 86340]); }
-        days.add([Zmanim.isoShift("2026-12-17", k), ["zichron-yaakov", 32.5688d, 34.9543d], rows]);
+    try {
+        var days = [] as Array;
+        for (var k = -1; k <= 6; k++) {
+            var rows = [] as Array;
+            for (var i = 0; i < 17; i++) { rows.add([i, 1797413700 + i * 3600, 86340]); }
+            days.add([Zmanim.isoShift("2026-12-17", k), ["zichron-yaakov", 32.5688d, 34.9543d], rows]);
+        }
+        Zmanim.save(days);
+        var back = Zmanim.load();
+        return back.size() == 8 && back[7][2].size() == 17;
+    } finally {
+        ZmanimTestStore.restore(saved);
     }
-    Zmanim.save(days);
-    var back = Zmanim.load();
-    ZmanimTestStore.restore(saved);
-    return back.size() == 8 && back[7][2].size() == 17;
 }

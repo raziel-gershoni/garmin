@@ -111,9 +111,28 @@ function todayRollsOverAtSunset(logger as Logger) as Boolean {
 
 (:test)
 function parashaPendingSoon(logger as Logger) as Boolean {
-    return !Parasha.pendingSoon(null, 1000)
-        && !Parasha.pendingSoon(new Time.Duration(3600), 1000)
-        && Parasha.pendingSoon(new Time.Moment(1000 - 299), 1000)
-        && !Parasha.pendingSoon(new Time.Moment(1000 - 301), 1000)
-        && Parasha.pendingSoon(new Time.Moment(1300), 1000);
+    return !Parasha.pendingSoon(null, null, 1000)
+        && !Parasha.pendingSoon(new Time.Duration(3600), null, 1000)
+        && Parasha.pendingSoon(new Time.Moment(1300), null, 1000)          // waiting, never fired before
+        && Parasha.pendingSoon(new Time.Moment(1000 - 299), null, 1000)
+        && !Parasha.pendingSoon(new Time.Moment(1000 - 301), null, 1000)   // overdue: stale
+        && Parasha.pendingSoon(new Time.Moment(900), 800, 1000)            // set after the last event
+        && !Parasha.pendingSoon(new Time.Moment(900), 950, 1000);          // it has fired
+}
+
+// The glance (soon) and the end of another background run (not soon) both keep a one-off that is
+// still waiting; once it has fired, the hourly comes back.
+(:test)
+function parashaSyncAction(logger as Logger) as Boolean {
+    var waiting = new Time.Moment(900);
+    var hourly = new Time.Duration(3600);
+    return Parasha.syncAction(true, false, null, null, 1000) == Parasha.SYNC_SOON
+        && Parasha.syncAction(true, false, waiting, 800, 1000) == Parasha.SYNC_SOON
+        && Parasha.syncAction(true, true, waiting, 800, 1000) == Parasha.SYNC_KEEP
+        && Parasha.syncAction(false, true, waiting, 800, 1000) == Parasha.SYNC_KEEP
+        && Parasha.syncAction(false, true, waiting, 950, 1000) == Parasha.SYNC_HOURLY
+        && Parasha.syncAction(true, true, waiting, 950, 1000) == Parasha.SYNC_HOURLY
+        && Parasha.syncAction(false, true, null, 950, 1000) == Parasha.SYNC_HOURLY
+        && Parasha.syncAction(true, true, hourly, 950, 1000) == Parasha.SYNC_NONE
+        && Parasha.syncAction(false, false, hourly, null, 1000) == Parasha.SYNC_NONE;
 }

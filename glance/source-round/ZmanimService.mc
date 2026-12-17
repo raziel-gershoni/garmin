@@ -6,8 +6,11 @@ import Toybox.System;
 import Toybox.Time;
 
 // The parasha step runs as ever; then up to PER_RUN missing days come from FamCal, one after another.
+// Garmin ends a background job 30 s after it starts, so no request starts after Zmanim.BUDGET_MS: the job
+// exits cleanly (and onBackgroundData restores the hourly schedule) and the rest waits for the next run.
 (:background)
 class ZmanimService extends ParashaService {
+    private var _start as Number;
     private var _result as Boolean? = null;
     private var _stored as Boolean = false;
     private var _exited as Boolean = false;
@@ -18,6 +21,11 @@ class ZmanimService extends ParashaService {
 
     function initialize() {
         ParashaService.initialize();
+        _start = System.getTimer();   // the service is made when the background job starts
+    }
+
+    function elapsedMs() as Number {
+        return System.getTimer() - _start;
     }
 
     function finish(result as Boolean?) as Void {
@@ -75,6 +83,11 @@ class ZmanimService extends ParashaService {
 
     private function askNext() as Void {
         if (_next >= _queue.size()) {
+            done();
+            return;
+        }
+        if (elapsedMs() > Zmanim.BUDGET_MS) {
+            Parasha.log("famcal out of time, " + (_queue.size() - _next) + " left");
             done();
             return;
         }

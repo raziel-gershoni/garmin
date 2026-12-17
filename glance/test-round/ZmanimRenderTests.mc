@@ -26,25 +26,29 @@ function zmNamesFitRows(logger as Logger) as Boolean {
 (:test)
 function zmDetailScrollsToEnd(logger as Logger) as Boolean {
     var saved = ZmanimTestStore.save();
-    var w = System.getDeviceSettings().screenWidth;
-    var dc = GlanceTestSupport.dc(w, System.getDeviceSettings().screenHeight);
-    var now = Time.now().value();
-    var ats = [] as Array;
-    for (var i = 0; i < 16; i++) { ats.add(now - 3 * 3600 + 60 + i * 1800); }   // rows 0-5 past, row 6 next
-    Application.Storage.setValue(Zmanim.LOC_KEY, [32.4618d, 35.0455d]);
-    Zmanim.save([[Zmanim.todayIso(), ["harish", 32.4618d, 35.0455d], ZmanimFixtures.rows(ats)]]);
-    var view = new DetailView();
-    view.onLayout(dc);
-    view.onUpdate(dc);
-    var opened = view.count == 16 && view.top == 5;
-    view.scroll(4); view.scroll(4); view.scroll(4);
-    view.onUpdate(dc);
-    var end = view.top == 11;
-    view.scroll(-40);
-    var start = view.top == 0;
-    Zmanim.save([]);
-    view.onUpdate(dc);
-    var fallback = view.count == 0;
-    ZmanimTestStore.restore(saved);
-    return opened && end && start && fallback;
+    try {
+        var w = System.getDeviceSettings().screenWidth;
+        var dc = GlanceTestSupport.dc(w, System.getDeviceSettings().screenHeight);
+        var now = Time.now().value();
+        var ats = [] as Array;
+        for (var i = 0; i < 16; i++) { ats.add(now - 3 * 3600 + 60 + i * 1800); }   // rows 0-5 past, row 6 next
+        SunTimes.location();   // uses up its 15-minute read now, so onUpdate cannot overwrite "loc" below
+        Application.Storage.setValue(Zmanim.LOC_KEY, [32.4618d, 35.0455d]);
+        Zmanim.save([[Zmanim.todayIso(), ["harish", 32.4618d, 35.0455d], ZmanimFixtures.rows(ats)]]);
+        var view = new DetailView();
+        view.onLayout(dc);
+        view.onUpdate(dc);
+        var opened = view.count == 16 && view.top == 5;
+        view.scroll(4); view.scroll(4); view.scroll(4);
+        view.onUpdate(dc);
+        var end = view.top == 11;
+        view.scroll(-40);
+        var start = view.top == 0;
+        Zmanim.save([]);
+        view.onUpdate(dc);
+        var fallback = view.count == 0;
+        return opened && end && start && fallback;
+    } finally {
+        ZmanimTestStore.restore(saved);
+    }
 }

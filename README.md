@@ -26,11 +26,12 @@ Two Connect IQ apps for the Instinct 3 (Tactical) Solar (`instinct3solar45mm`) a
     - A barely visible dark grey hour hand under the data shows where the hour hand would be in the other season: on summer time through the winter, on winter time through the summer.
     - The always-on view is dim, with grey hands, and shifts a few pixels each minute against burn-in.
     - Touch-and-hold on a ring opens the matching native Garmin view (heart rate, steps, battery, sunrise/sunset and so on); checked on the watch.
-- **Hebrew Date** (`glance/`): a glance with the Hebrew date and parasha, for use with any watch face. Opening it shows both dates, the parasha, sunrise and sunset, laid out like the face. On the Venu the detail view is round, with the dates on the rim, the Gregorian date under 12 and "זריחה"/"שקיעה" times in the middle.
+- **Hebrew Date** (`glance/`): a glance with the Hebrew date and parasha, for use with any watch face. Opening it shows both dates, the parasha, sunrise and sunset, laid out like the face. On the Venu the detail view is round, with the dates on the rim and the Gregorian date under 12. The middle lists the day's zmanim from FamCal (Sephardi), five rows at a time: swipe up and down to scroll. The next zman is white and bold, past ones dim, and candle lighting and the end of Shabbat or Yom Tov orange. Without a stored list (no key, no phone yet, or far from it) it shows sunrise and sunset instead.
 
 How it works:
 - **Hebrew date:** calculated on the watch, so it works offline. It changes at sunset, using the watch's own sunset when available. Otherwise it calculates sunset from the last known GPS position, or Jerusalem if there's none.
 - **Parasha and holidays:** come from [Hebcal](https://www.hebcal.com) on the Israel schedule. They are fetched at most once a day through the phone and cached about six weeks ahead.
+- **Zmanim (Venu):** come from FamCal's API (`/api/v1/day`) through the phone, in the same hourly background job, up to three days a run, and a week is kept on the watch. Within 3 km of one of FamCal's Israeli towns the watch asks by town, so the times match FamCal's bot (the town's highest point); elsewhere it asks by position. Opening the app with today's or tomorrow's list missing fetches them a few seconds later. Design: `docs/superpowers/specs/2026-12-16-venu-zmanim-design.md`.
 
 Design: `docs/superpowers/specs/2026-10-18-hebrew-face-design.md`.
 
