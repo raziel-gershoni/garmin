@@ -340,7 +340,8 @@ ADVANCE = 14
 
 
 def write_png(path, width, height, rows, color_type):
-    """rows: list of bytes, already in the PNG pixel format for color_type (0 = gray8, 2 = rgb8)."""
+    """rows: list of bytes, already in the PNG pixel format for color_type (0 = gray8, 2 = rgb8,
+    6 = rgba8)."""
     raw = b"".join(b"\x00" + r for r in rows)
 
     def chunk(tag, data):
@@ -437,25 +438,36 @@ def time_font(out_dir, w=16, h=29, t=4, gap=2):
     bitmap_font(out_dir, "time", "HebrewFaceTime", glyphs, h)
 
 
-def launcher_icon(path, crescent, n=62):
+def launcher_icon(path, crescent, n=62, smooth=False):
     """n x n (62 for the Instinct, 54 for the Venu): a ring with a crescent moon (face) or a filled
-    disk with a crescent cut-out (glance), drawn proportionally to n."""
+    disk with a crescent cut-out (glance), drawn proportionally to n.
+    The Instinct's is plain black and white, like its screen. smooth (the Venu, which draws the
+    icon on a coloured glance card): white on transparent, each pixel's opacity being the share of
+    8 x 8 points inside it that the shape covers, like the face's data icons (build-icons.mjs)."""
     k = n / 62
     c = 30.5 * k
+
+    def on(x, y):
+        d = (((x - c) ** 2 + (y - c) ** 2) ** 0.5) / k
+        moon = d < 17 and (((x - c - 8 * k) ** 2 + (y - c + 5 * k) ** 2) ** 0.5) / k > 14
+        if crescent:
+            return (27 <= d <= 30) or moon
+        return d <= 30 and not moon
+
+    s = 8
+    offsets = [(i + 0.5) / s - 0.5 for i in range(s)]
     rows = []
     for y in range(n):
         row = bytearray()
         for x in range(n):
-            d = (((x - c) ** 2 + (y - c) ** 2) ** 0.5) / k
-            moon = d < 17 and (((x - c - 8 * k) ** 2 + (y - c + 5 * k) ** 2) ** 0.5) / k > 14
-            if crescent:
-                on = (27 <= d <= 30) or moon
+            if smooth:
+                covered = sum(on(x + dx, y + dy) for dy in offsets for dx in offsets)
+                row += bytes((255, 255, 255, round(255 * covered / (s * s))))
             else:
-                on = d <= 30 and not moon
-            v = 255 if on else 0
-            row += bytes((v, v, v))
+                v = 255 if on(x, y) else 0
+                row += bytes((v, v, v))
         rows.append(bytes(row))
-    write_png(path, n, n, rows, 2)
+    write_png(path, n, n, rows, 6 if smooth else 2)
 
 
 def band(path, width=176, height=49):
@@ -469,7 +481,7 @@ if __name__ == "__main__":
     time_font(ROOT / "face" / "resources-instinct" / "fonts")
     launcher_icon(ROOT / "face" / "resources" / "drawables" / "launcher_icon.png", True)
     launcher_icon(ROOT / "glance" / "resources" / "drawables" / "launcher_icon.png", False)
-    launcher_icon(ROOT / "face" / "resources-round" / "drawables" / "launcher_icon.png", True, 54)
-    launcher_icon(ROOT / "glance" / "resources-round" / "drawables" / "launcher_icon.png", False, 54)
+    launcher_icon(ROOT / "face" / "resources-round" / "drawables" / "launcher_icon.png", True, 54, True)
+    launcher_icon(ROOT / "glance" / "resources-round" / "drawables" / "launcher_icon.png", False, 54, True)
     band(ROOT / "common" / "resources-instinct" / "drawables" / "band.png")
     print("assets written")
